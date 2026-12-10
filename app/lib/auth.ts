@@ -31,7 +31,7 @@ export function setAuthRuntimeEnv(env: Record<string, unknown>) {
   }
 }
 
-const getAuthEnv = (name: string): string | undefined => {
+export const getAuthEnv = (name: string): string | undefined => {
   if (runtimeAuthEnv[name]) {
     return runtimeAuthEnv[name]
   }

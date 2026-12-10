@@ -1,4 +1,4 @@
-import { GET as authGET, POST as authPOST, setAuthRuntimeEnv } from "@/lib/auth"
+import { GET as authGET, POST as authPOST, getAuthEnv, setAuthRuntimeEnv } from "@/lib/auth"
 import { getRequestContext } from "@cloudflare/next-on-pages"
 import type { NextRequest } from "next/server"
 
@@ -12,6 +12,10 @@ function syncAuthEnv() {
 
 export async function GET(request: NextRequest) {
   syncAuthEnv()
+  if (request.nextUrl.searchParams.get("debug") === "auth-env") {
+    const secret = getAuthEnv("AUTH_SECRET")
+    return Response.json({ secretLength: secret?.length ?? 0 })
+  }
   return authGET(request)
 }
 
