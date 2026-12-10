@@ -21,9 +21,18 @@ const ROLE_DESCRIPTIONS: Record<Role, string> = {
   [ROLES.CIVILIAN]: "平民（普通用户）",
 }
 
-const runtimeAuthEnv: Record<string, string | undefined> = {}
+const globalAuthEnvKey = "__MOEMAIL_AUTH_ENV__"
+
+function getRuntimeAuthEnv(): Record<string, string | undefined> {
+  const globalObject = globalThis as unknown as Record<string, unknown>
+  if (!globalObject[globalAuthEnvKey]) {
+    globalObject[globalAuthEnvKey] = {}
+  }
+  return globalObject[globalAuthEnvKey] as Record<string, string | undefined>
+}
 
 export function setAuthRuntimeEnv(env: Record<string, unknown>) {
+  const runtimeAuthEnv = getRuntimeAuthEnv()
   for (const [key, value] of Object.entries(env)) {
     if (key.startsWith("AUTH_") && typeof value === "string" && value.length > 0) {
       runtimeAuthEnv[key] = value
@@ -32,6 +41,7 @@ export function setAuthRuntimeEnv(env: Record<string, unknown>) {
 }
 
 export const getAuthEnv = (name: string): string | undefined => {
+  const runtimeAuthEnv = getRuntimeAuthEnv()
   if (runtimeAuthEnv[name]) {
     return runtimeAuthEnv[name]
   }
