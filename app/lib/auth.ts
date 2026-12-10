@@ -114,6 +114,7 @@ export const {
 } = NextAuth(() => ({
   trustHost: true,
   secret: getAuthEnv("AUTH_SECRET"),
+  session: { strategy: "jwt" },
   adapter: DrizzleAdapter(createDb(), {
     usersTable: users,
     accountsTable: accounts,
