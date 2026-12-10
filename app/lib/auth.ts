@@ -21,6 +21,18 @@ const ROLE_DESCRIPTIONS: Record<Role, string> = {
   [ROLES.CIVILIAN]: "平民（普通用户）",
 }
 
+const getAuthEnv = (name: string): string | undefined => {
+  try {
+    const value = (getRequestContext().env as unknown as Record<string, unknown>)[name]
+    if (typeof value === "string" && value.length > 0) {
+      return value
+    }
+  } catch {
+    // Not in a Cloudflare request context (e.g. build-time evaluation).
+  }
+  return process.env[name]
+}
+
 const getDefaultRole = async (): Promise<Role> => {
   const defaultRole = await getRequestContext().env.SITE_CONFIG.get("DEFAULT_ROLE")
 
@@ -94,20 +106,21 @@ export const {
   signIn,
   signOut
 } = NextAuth(() => ({
-  secret: process.env.AUTH_SECRET,
+  trustHost: true,
+  secret: getAuthEnv("AUTH_SECRET"),
   adapter: DrizzleAdapter(createDb(), {
     usersTable: users,
     accountsTable: accounts,
   }),
   providers: [
     GitHub({
-      clientId: process.env.AUTH_GITHUB_ID,
-      clientSecret: process.env.AUTH_GITHUB_SECRET,
+      clientId: getAuthEnv("AUTH_GITHUB_ID"),
+      clientSecret: getAuthEnv("AUTH_GITHUB_SECRET"),
       allowDangerousEmailAccountLinking: true,
     }),
     Google({
-      clientId: process.env.AUTH_GOOGLE_ID,
-      clientSecret: process.env.AUTH_GOOGLE_SECRET,
+      clientId: getAuthEnv("AUTH_GOOGLE_ID"),
+      clientSecret: getAuthEnv("AUTH_GOOGLE_SECRET"),
       allowDangerousEmailAccountLinking: true,
     }),
     CredentialsProvider({
