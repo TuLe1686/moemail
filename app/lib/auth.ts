@@ -21,7 +21,20 @@ const ROLE_DESCRIPTIONS: Record<Role, string> = {
   [ROLES.CIVILIAN]: "平民（普通用户）",
 }
 
+let runtimeAuthEnv: Record<string, string | undefined> = {}
+
+export function setAuthRuntimeEnv(env: Record<string, unknown>) {
+  for (const [key, value] of Object.entries(env)) {
+    if (key.startsWith("AUTH_") && typeof value === "string" && value.length > 0) {
+      runtimeAuthEnv[key] = value
+    }
+  }
+}
+
 const getAuthEnv = (name: string): string | undefined => {
+  if (runtimeAuthEnv[name]) {
+    return runtimeAuthEnv[name]
+  }
   try {
     const value = (getRequestContext().env as unknown as Record<string, unknown>)[name]
     if (typeof value === "string" && value.length > 0) {
