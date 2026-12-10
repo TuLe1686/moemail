@@ -1,5 +1,6 @@
 import { GET as authGET, POST as authPOST } from "@/lib/auth"
 import { getRequestContext } from "@cloudflare/next-on-pages"
+import type { NextRequest } from "next/server"
 
 const AUTH_ENV_KEYS = [
   "AUTH_SECRET",
@@ -23,12 +24,12 @@ function syncAuthEnv() {
   }
 }
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   syncAuthEnv()
   return authGET(request)
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   syncAuthEnv()
   return authPOST(request)
 }
