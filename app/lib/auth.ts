@@ -113,16 +113,20 @@ export const {
     accountsTable: accounts,
   }),
   providers: [
-    GitHub({
-      clientId: getAuthEnv("AUTH_GITHUB_ID"),
-      clientSecret: getAuthEnv("AUTH_GITHUB_SECRET"),
-      allowDangerousEmailAccountLinking: true,
-    }),
-    Google({
-      clientId: getAuthEnv("AUTH_GOOGLE_ID"),
-      clientSecret: getAuthEnv("AUTH_GOOGLE_SECRET"),
-      allowDangerousEmailAccountLinking: true,
-    }),
+    ...(getAuthEnv("AUTH_GITHUB_ID") && getAuthEnv("AUTH_GITHUB_SECRET")
+      ? [GitHub({
+          clientId: getAuthEnv("AUTH_GITHUB_ID"),
+          clientSecret: getAuthEnv("AUTH_GITHUB_SECRET"),
+          allowDangerousEmailAccountLinking: true,
+        })]
+      : []),
+    ...(getAuthEnv("AUTH_GOOGLE_ID") && getAuthEnv("AUTH_GOOGLE_SECRET")
+      ? [Google({
+          clientId: getAuthEnv("AUTH_GOOGLE_ID"),
+          clientSecret: getAuthEnv("AUTH_GOOGLE_SECRET"),
+          allowDangerousEmailAccountLinking: true,
+        })]
+      : []),
     CredentialsProvider({
       name: "Credentials",
       credentials: {
