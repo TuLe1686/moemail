@@ -21,52 +21,6 @@ const ROLE_DESCRIPTIONS: Record<Role, string> = {
   [ROLES.CIVILIAN]: "平民（普通用户）",
 }
 
-const globalAuthEnvKey = "__MOEMAIL_AUTH_ENV__"
-
-function getRuntimeAuthEnv(): Record<string, string | undefined> {
-  const globalObject = globalThis as unknown as Record<string, unknown>
-  if (!globalObject[globalAuthEnvKey]) {
-    globalObject[globalAuthEnvKey] = {}
-  }
-  return globalObject[globalAuthEnvKey] as Record<string, string | undefined>
-}
-
-export function setAuthRuntimeEnv(env: Record<string, unknown>) {
-  const runtimeAuthEnv = getRuntimeAuthEnv()
-  for (const [key, value] of Object.entries(env)) {
-    if (key.startsWith("AUTH_") && typeof value === "string" && value.length > 0) {
-      runtimeAuthEnv[key] = value
-    }
-  }
-}
-
-export const getAuthEnv = (name: string): string | undefined => {
-  const runtimeAuthEnv = getRuntimeAuthEnv()
-  if (runtimeAuthEnv[name]) {
-    return runtimeAuthEnv[name]
-  }
-  switch (name) {
-    case "AUTH_SECRET":
-      return process.env.AUTH_SECRET
-    case "AUTH_GITHUB_ID":
-      return process.env.AUTH_GITHUB_ID
-    case "AUTH_GITHUB_SECRET":
-      return process.env.AUTH_GITHUB_SECRET
-    case "AUTH_GOOGLE_ID":
-      return process.env.AUTH_GOOGLE_ID
-    case "AUTH_GOOGLE_SECRET":
-      return process.env.AUTH_GOOGLE_SECRET
-    default:
-      return undefined
-  }
-}
-
-const hasAuthProvider = (idName: string, secretName: string) => {
-  const id = getAuthEnv(idName)
-  const secret = getAuthEnv(secretName)
-  return Boolean(id && secret && id !== "disabled" && secret !== "disabled")
-}
-
 const getDefaultRole = async (): Promise<Role> => {
   const defaultRole = await getRequestContext().env.SITE_CONFIG.get("DEFAULT_ROLE")
 
@@ -134,39 +88,28 @@ export async function checkPermission(permission: Permission) {
   return hasPermission(userRoleNames as Role[], permission)
 }
 
-const oauthConfigured =
-  hasAuthProvider("AUTH_GITHUB_ID", "AUTH_GITHUB_SECRET") ||
-  hasAuthProvider("AUTH_GOOGLE_ID", "AUTH_GOOGLE_SECRET")
-
 export const {
   handlers: { GET, POST },
   auth,
   signIn,
   signOut
 } = NextAuth(() => ({
-  trustHost: true,
-  secret: getAuthEnv("AUTH_SECRET"),
-  adapter: oauthConfigured
-    ? DrizzleAdapter(createDb(), {
-        usersTable: users,
-        accountsTable: accounts,
-      })
-    : undefined,
+  secret: process.env.AUTH_SECRET,
+  adapter: DrizzleAdapter(createDb(), {
+    usersTable: users,
+    accountsTable: accounts,
+  }),
   providers: [
-    ...(hasAuthProvider("AUTH_GITHUB_ID", "AUTH_GITHUB_SECRET")
-      ? [GitHub({
-          clientId: getAuthEnv("AUTH_GITHUB_ID"),
-          clientSecret: getAuthEnv("AUTH_GITHUB_SECRET"),
-          allowDangerousEmailAccountLinking: true,
-        })]
-      : []),
-    ...(hasAuthProvider("AUTH_GOOGLE_ID", "AUTH_GOOGLE_SECRET")
-      ? [Google({
-          clientId: getAuthEnv("AUTH_GOOGLE_ID"),
-          clientSecret: getAuthEnv("AUTH_GOOGLE_SECRET"),
-          allowDangerousEmailAccountLinking: true,
-        })]
-      : []),
+    GitHub({
+      clientId: process.env.AUTH_GITHUB_ID,
+      clientSecret: process.env.AUTH_GITHUB_SECRET,
+      allowDangerousEmailAccountLinking: true,
+    }),
+    Google({
+      clientId: process.env.AUTH_GOOGLE_ID,
+      clientSecret: process.env.AUTH_GOOGLE_SECRET,
+      allowDangerousEmailAccountLinking: true,
+    }),
     CredentialsProvider({
       name: "Credentials",
       credentials: {
