@@ -23,13 +23,13 @@ jobs:
           npx -y wrangler@4.172.1 pages deployment tail "$DEPLOYMENT_ID" --project-name "$PROJECT_NAME" --format pretty > /tmp/tail.log 2>&1 &
           TAIL_PID=$!
           sleep 15
-          for i in $(seq 1 15); do
-            echo "probe $i"
-            curl -sS -o /dev/null "https://99cy.edu.kg/api/auth/signin/credentials" || true
-            curl -sS -o /dev/null -X POST "https://99cy.edu.kg/api/auth/callback/credentials" -d "username=wenwenkai&password=probe-password" || true
-            sleep 2
-          done
-          sleep 3
+          CSRF=$(curl -sS -c /tmp/authcookies "https://99cy.edu.kg/api/auth/csrf" | jq -r .csrfToken)
+          echo "csrf=$CSRF"
+          curl -sS -o /tmp/login.out -w 'login_http=%{http_code}\n' -b /tmp/authcookies -c /tmp/authcookies -H 'Content-Type: application/x-www-form-urlencoded' -H 'X-Auth-Return-Redirect: 1' -X POST "https://99cy.edu.kg/api/auth/callback/credentials" --data-urlencode "csrfToken=$CSRF" --data-urlencode "username=wenwenkai" --data-urlencode "password=probe-password" --data-urlencode "callbackUrl=https://99cy.edu.kg/zh-CN/login" || true
+          echo '--- login response ---'
+          cat /tmp/login.out || true
+          echo
+          sleep 5
           kill "$TAIL_PID" 2>/dev/null || true
           wait "$TAIL_PID" 2>/dev/null || true
           echo '--- tail output ---'
