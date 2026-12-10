@@ -17,9 +17,20 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          echo '--- pages projects ---'
-          npx -y wrangler@4.172.1 pages project list 2>&1 | head -100 || true
-          echo '--- deployment list moemail-dkb ---'
-          npx -y wrangler@4.172.1 pages deployment list --project-name moemail-dkb --environment production 2>&1 | head -40 || true
-          echo '--- raw projects api ---'
-          curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects" | head -c 2000 || true
+          PROJECT_NAME=moemail
+          DEPLOYMENT_ID=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT_NAME/deployments?env=production" | jq -r '.result[0].id // empty')
+          echo "deployment=$DEPLOYMENT_ID"
+          npx -y wrangler@4.172.1 pages deployment tail "$DEPLOYMENT_ID" --project-name "$PROJECT_NAME" --format pretty > /tmp/tail.log 2>&1 &
+          TAIL_PID=$!
+          sleep 15
+          for i in $(seq 1 15); do
+            echo "probe $i"
+            curl -sS -o /dev/null "https://99cy.edu.kg/api/auth/signin/credentials" || true
+            curl -sS -o /dev/null -X POST "https://99cy.edu.kg/api/auth/callback/credentials" -d "username=wenwenkai&password=probe-password" || true
+            sleep 2
+          done
+          sleep 3
+          kill "$TAIL_PID" 2>/dev/null || true
+          wait "$TAIL_PID" 2>/dev/null || true
+          echo '--- tail output ---'
+          cat /tmp/tail.log
