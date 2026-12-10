@@ -21,7 +21,7 @@ const ROLE_DESCRIPTIONS: Record<Role, string> = {
   [ROLES.CIVILIAN]: "平民（普通用户）",
 }
 
-let runtimeAuthEnv: Record<string, string | undefined> = {}
+const runtimeAuthEnv: Record<string, string | undefined> = {}
 
 export function setAuthRuntimeEnv(env: Record<string, unknown>) {
   for (const [key, value] of Object.entries(env)) {
