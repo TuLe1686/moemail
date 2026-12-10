@@ -33,6 +33,12 @@ const getAuthEnv = (name: string): string | undefined => {
   return process.env[name]
 }
 
+const hasAuthProvider = (idName: string, secretName: string) => {
+  const id = getAuthEnv(idName)
+  const secret = getAuthEnv(secretName)
+  return Boolean(id && secret && id !== "disabled" && secret !== "disabled")
+}
+
 const getDefaultRole = async (): Promise<Role> => {
   const defaultRole = await getRequestContext().env.SITE_CONFIG.get("DEFAULT_ROLE")
 
@@ -113,14 +119,14 @@ export const {
     accountsTable: accounts,
   }),
   providers: [
-    ...(getAuthEnv("AUTH_GITHUB_ID") && getAuthEnv("AUTH_GITHUB_SECRET")
+    ...(hasAuthProvider("AUTH_GITHUB_ID", "AUTH_GITHUB_SECRET")
       ? [GitHub({
           clientId: getAuthEnv("AUTH_GITHUB_ID"),
           clientSecret: getAuthEnv("AUTH_GITHUB_SECRET"),
           allowDangerousEmailAccountLinking: true,
         })]
       : []),
-    ...(getAuthEnv("AUTH_GOOGLE_ID") && getAuthEnv("AUTH_GOOGLE_SECRET")
+    ...(hasAuthProvider("AUTH_GOOGLE_ID", "AUTH_GOOGLE_SECRET")
       ? [Google({
           clientId: getAuthEnv("AUTH_GOOGLE_ID"),
           clientSecret: getAuthEnv("AUTH_GOOGLE_SECRET"),
