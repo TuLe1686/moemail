@@ -124,6 +124,10 @@ export async function checkPermission(permission: Permission) {
   return hasPermission(userRoleNames as Role[], permission)
 }
 
+const oauthConfigured =
+  hasAuthProvider("AUTH_GITHUB_ID", "AUTH_GITHUB_SECRET") ||
+  hasAuthProvider("AUTH_GOOGLE_ID", "AUTH_GOOGLE_SECRET")
+
 export const {
   handlers: { GET, POST },
   auth,
@@ -132,10 +136,12 @@ export const {
 } = NextAuth(() => ({
   trustHost: true,
   secret: getAuthEnv("AUTH_SECRET"),
-  adapter: DrizzleAdapter(createDb(), {
-    usersTable: users,
-    accountsTable: accounts,
-  }),
+  adapter: oauthConfigured
+    ? DrizzleAdapter(createDb(), {
+        usersTable: users,
+        accountsTable: accounts,
+      })
+    : undefined,
   providers: [
     ...(hasAuthProvider("AUTH_GITHUB_ID", "AUTH_GITHUB_SECRET")
       ? [GitHub({
