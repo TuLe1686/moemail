@@ -35,15 +35,20 @@ const getAuthEnv = (name: string): string | undefined => {
   if (runtimeAuthEnv[name]) {
     return runtimeAuthEnv[name]
   }
-  try {
-    const value = (getRequestContext().env as unknown as Record<string, unknown>)[name]
-    if (typeof value === "string" && value.length > 0) {
-      return value
-    }
-  } catch {
-    // Not in a Cloudflare request context (e.g. build-time evaluation).
+  switch (name) {
+    case "AUTH_SECRET":
+      return process.env.AUTH_SECRET
+    case "AUTH_GITHUB_ID":
+      return process.env.AUTH_GITHUB_ID
+    case "AUTH_GITHUB_SECRET":
+      return process.env.AUTH_GITHUB_SECRET
+    case "AUTH_GOOGLE_ID":
+      return process.env.AUTH_GOOGLE_ID
+    case "AUTH_GOOGLE_SECRET":
+      return process.env.AUTH_GOOGLE_SECRET
+    default:
+      return undefined
   }
-  return process.env[name]
 }
 
 const hasAuthProvider = (idName: string, secretName: string) => {
