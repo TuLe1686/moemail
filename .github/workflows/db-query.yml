@@ -15,4 +15,4 @@ jobs:
           curl -sS -X POST "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database/af3095ba-818b-47f9-a858-8adef6714599/query" \
             -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             -H 'Content-Type: application/json' \
-            --data '{"sql":"SELECT id, username, email, password FROM user ORDER BY created_at"}' | jq . || true
+            --data '{"sql":"SELECT * FROM user"}' | jq . || true
